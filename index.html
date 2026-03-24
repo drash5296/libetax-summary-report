@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>月次サマリーレポート生成 | リベ大税理士法人</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e3a8a', // text-blue-900
+                        secondary: '#d97706', // text-amber-600
+                        accent: '#3b82f6', // text-blue-500
+                        background: '#f8fafc', // bg-slate-50
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        serif: ['"Noto Serif JP"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse (for CSV parsing) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-background text-gray-800 font-sans antialiased">
+    <!-- Navigation / Header (Not printed) -->
+    <nav class="bg-primary text-white p-4 shadow-md flex justify-between items-center print-hide">
+        <div class="text-xl font-bold flex items-center">
+            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            レポートジェネレーター <span class="text-sm font-normal ml-4 opacity-80">リベ大税理士法人</span>
+        </div>
+        <div>
+            <button id="btn-export-pdf" class="bg-secondary hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded shadow transition disabled:opacity-50" disabled>
+                PDF出力
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto p-6">
+        
+        <!-- File Upload Section (Not printed) -->
+        <section id="upload-section" class="mb-8 print-hide">
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                <h2 class="text-lg font-bold mb-4 text-primary">対象データ（CSV）のアップロード</h2>
+                <div class="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-10 bg-gray-50 hover:bg-gray-100 transition cursor-pointer" id="drop-zone">
+                    <svg class="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    <p class="text-sm text-gray-600 mb-2">CSVファイルをここにドラッグ&ドロップ</p>
+                    <p class="text-xs text-gray-400 mb-4">対象：損益計算書推移表、キャッシュフローレポート</p>
+                    <label for="csv-files" class="bg-white text-primary font-semibold py-2 px-6 border border-primary rounded shadow-sm hover:bg-blue-50 cursor-pointer">
+                        ファイルを選択
+                        <input type="file" id="csv-files" multiple accept=".csv" class="hidden">
+                    </label>
+                </div>
+                <div id="file-list" class="mt-4 text-sm text-gray-600"></div>
+            </div>
+        </section>
+
+        <!-- Report Container (This will be printed/exported to PDF) -->
+        <div id="report-container" class="bg-white shadow-xl rounded-sm mx-auto p-10 relative hidden">
+            <!-- PDF watermark / background design -->
+            <div class="absolute top-0 left-0 w-full h-2 bg-primary"></div>
+            <!-- Header for Print -->
+            <header class="flex justify-between items-end border-b-2 border-primary pb-4 mb-6">
+                <div>
+                    <h1 class="text-3xl font-serif font-bold text-primary mb-2">月次サマリーレポート</h1>
+                    <p class="text-gray-500 font-medium" id="report-date">202X年X月</p>
+                </div>
+                <!-- 貴社名 removed as per request -->
+            </header>
+
+            <div class="grid grid-cols-1 gap-8">
+                <!-- P&L Summary Section -->
+                <section class="break-inside-avoid">
+                    <h2 class="text-xl font-bold text-primary mb-4 flex items-center border-l-4 border-secondary pl-2">
+                        損益計算書（P&L）サマリー
+                    </h2>
+                    <div class="grid grid-cols-2 gap-6 items-start">
+                        <div class="bg-gray-50 p-4 border border-gray-200 rounded">
+                            <!-- P&L Chart -->
+                            <canvas id="pl-chart" width="400" height="250"></canvas>
+                        </div>
+                        <div class="flex flex-col h-full">
+                            <div class="bg-gray-50 p-4 border border-gray-200 rounded mb-4 flex-grow">
+                                <h3 class="text-sm font-bold text-gray-600 mb-2">主要指標（直近月）</h3>
+                                <div class="grid grid-cols-2 lg:grid-cols-3 gap-2" id="pl-metrics">
+                                    <div class="bg-white p-2 rounded shadow-sm">
+                                        <p class="text-[10px] text-gray-500">売上高</p>
+                                        <p class="text-sm font-bold text-gray-800" id="metric-sales">-</p>
+                                        <p class="text-[10px] font-semibold" id="metric-sales-diff">-</p>
+                                    </div>
+                                    <div class="bg-white p-2 rounded shadow-sm">
+                                        <p class="text-[10px] text-gray-500">仕入・原価</p>
+                                        <p class="text-sm font-bold text-gray-800" id="metric-cogs">-</p>
+                                        <p class="text-[10px] font-semibold" id="metric-cogs-diff">-</p>
+                                    </div>
+                                    <div class="bg-white p-2 rounded shadow-sm">
+                                        <p class="text-[10px] text-gray-500">売上総利益</p>
+                                        <p class="text-sm font-bold text-gray-800" id="metric-gross">-</p>
+                                        <p class="text-[10px] font-semibold" id="metric-gross-diff">-</p>
+                                    </div>
+                                    <div class="bg-white p-2 rounded shadow-sm">
+                                        <p class="text-[10px] text-gray-500">経費全般</p>
+                                        <p class="text-sm font-bold text-gray-800" id="metric-exp">-</p>
+                                        <p class="text-[10px] font-semibold" id="metric-exp-diff">-</p>
+                                    </div>
+                                    <div class="bg-white p-2 rounded shadow-sm col-span-2 lg:col-span-1 border-l-2 border-secondary">
+                                        <p class="text-[10px] text-gray-500">営業利益</p>
+                                        <p class="text-sm font-bold text-gray-800" id="metric-profit">-</p>
+                                        <p class="text-[10px] font-semibold" id="metric-profit-diff">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Editable Comments (Full Width) -->
+                    <div class="bg-white p-4 border border-gray-200 rounded mt-6">
+                        <h3 class="text-sm font-bold text-gray-600 mb-2">分析コメント</h3>
+                        <textarea id="pl-comment" class="w-full text-sm text-gray-700 p-3 border border-blue-100 rounded focus:outline-none focus:ring-1 focus:ring-primary min-h-[90px] resize-none"></textarea>
+                    </div>
+                </section>
+
+                <!-- Cash Flow Summary Section -->
+                <section class="break-inside-avoid mt-8">
+                    <h2 class="text-xl font-bold text-primary mb-4 flex items-center border-l-4 border-secondary pl-2">
+                        資金繰り状況（CF）
+                    </h2>
+                    <div class="grid grid-cols-2 gap-6 items-start">
+                        <div class="flex flex-col h-full">
+                            <div class="bg-gray-50 p-4 border border-gray-200 rounded mb-4 flex-grow">
+                                <h3 class="text-sm font-bold text-gray-600 mb-2">期末現金預金残高等推移表示</h3>
+                                <div class="bg-white p-4 rounded shadow-sm">
+                                    <p class="text-xs text-gray-500">当月末 現金預金残高</p>
+                                    <p class="text-2xl font-bold text-primary" id="metric-cash">-</p>
+                                    <p class="text-xs font-semibold mt-1" id="metric-cash-diff">-</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 p-4 border border-gray-200 rounded">
+                            <!-- CF Chart -->
+                            <canvas id="cf-chart" width="400" height="250"></canvas>
+                        </div>
+                    </div>
+                    <!-- Editable Comments (Full Width) -->
+                    <div class="bg-white p-4 border border-gray-200 rounded mt-6">
+                        <h3 class="text-sm font-bold text-gray-600 mb-2">分析コメント</h3>
+                        <textarea id="cf-comment" class="w-full text-sm text-gray-700 p-3 border border-blue-100 rounded focus:outline-none focus:ring-1 focus:ring-primary min-h-[90px] resize-none"></textarea>
+                    </div>
+                </section>
+
+                <!-- Message Section -->
+                <section class="break-inside-avoid mt-8">
+                    <h2 class="text-xl font-bold text-primary mb-4 flex items-center border-l-4 border-secondary pl-2">
+                        コメント
+                    </h2>
+                    <div class="bg-blue-50/50 p-5 border border-blue-100 rounded-lg">
+                        <textarea id="general-message" class="w-full bg-transparent text-gray-800 text-base leading-relaxed p-2 focus:outline-none focus:ring-1 focus:ring-primary min-h-[120px] resize-none border border-transparent hover:border-blue-200 transition" placeholder="（例）今月は売上目標を達成し、資金繰りも安定しています。来月の新規事業立ち上げに向け、引き続き費用管理の徹底をお願いいたします。"></textarea>
+                    </div>
+                </section>
+            </div>
+            
+            <!-- Footer -->
+            <footer class="mt-12 pt-4 border-t border-gray-200 text-center text-xs text-gray-400">
+                <p>※本レポートは推計を伴うデータを含む場合があり、正式な税務申告等の根拠書類とは異なります。</p>
+                <p class="mt-1">Generated by リベ大税理士法人 Report System</p>
+            </footer>
+        </div>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>

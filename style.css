@@ -1,0 +1,54 @@
+/* 印刷時のスタイル設定 */
+@media print {
+    body {
+        margin: 0;
+        padding: 0;
+        background-color: white !important;
+    }
+    .print-hide {
+        display: none !important;
+    }
+    #report-container {
+        display: block !important;
+        box-shadow: none !important;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        max-width: 100%;
+        page-break-after: avoid;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    textarea {
+        border: none !important;
+        resize: none !important;
+        background: transparent !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+    }
+}
+
+/* Base styles */
+#report-container {
+    width: 800px; /* Force an exact pixel width so canvas strictly maps to it to prevent right-edge clipping */
+    max-width: 100%;
+    background: #ffffff;
+    padding: 40px;
+    margin: 0 auto;
+}
+
+textarea {
+    transition: all 0.2s ease;
+}
+
+textarea:focus {
+    background: #fff;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+
