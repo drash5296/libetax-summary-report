@@ -54,12 +54,46 @@
         
         <!-- File Upload Section (Not printed) -->
         <section id="upload-section" class="mb-8 print-hide">
+            
+            <!-- Instructions Card -->
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-blue-200 mb-6 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1 h-full bg-accent"></div>
+                <h2 class="text-lg font-bold mb-4 flex items-center text-primary">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    💡 レポート自動生成アプリの使い方
+                </h2>
+                
+                <div class="space-y-4 text-sm text-gray-700 ml-2">
+                    <div>
+                        <span class="font-bold text-gray-900 border-b-2 border-secondary pb-0.5">1. データのエクスポート</span>
+                        <p class="mt-1">会計ソフト（マネーフォワード等）から、「月次推移表（損益計算書）」および「キャッシュフローレポート」のCSVデータをダウンロードします。</p>
+                    </div>
+                    <div>
+                        <span class="font-bold text-gray-900 border-b-2 border-secondary pb-0.5">2. ファイルの読み込み</span>
+                        <p class="mt-1">ダウンロードした複数のCSVファイルを、すべてまとめて下の枠内にドラッグ＆ドロップしてください。自動でデータを解析し、グラフや基準値を作成します。</p>
+                    </div>
+                    <div>
+                        <span class="font-bold text-gray-900 border-b-2 border-secondary pb-0.5">3. レポートの確認と編集</span>
+                        <p class="mt-1">解析後、自動生成された「前月比の分析コメント」と、一番下の「今月の総評コメント」が表示されます。クライアントへのメッセージとして、必要に応じて文章を自由に加筆・修正してください。</p>
+                    </div>
+                    <div>
+                        <span class="font-bold text-gray-900 border-b-2 border-secondary pb-0.5">4. PDF出力</span>
+                        <p class="mt-1">内容が完成したら、右上の「PDF出力」ボタンをクリックしてください。A4サイズ1〜2枚にきれいにレイアウト調整されたPDFファイルがダウンロードされます。</p>
+                    </div>
+                </div>
+                
+                <div class="mt-6 p-3 bg-gray-50 rounded text-xs text-gray-600 border border-gray-200 flex items-start">
+                    <svg class="w-5 h-5 mr-1.5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    <p class="leading-relaxed"><strong>🔒 セキュリティについて:</strong> このアプリは皆さまのパソコン（ブラウザ）の内部だけで動作します。アップロードした顧客データや財務情報がインターネット上の外部サーバー等に送信されることは一切ありませんので、安心してご利用ください。</p>
+                </div>
+            </div>
+
             <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                 <h2 class="text-lg font-bold mb-4 text-primary">対象データ（CSV）のアップロード</h2>
                 <div class="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-10 bg-gray-50 hover:bg-gray-100 transition cursor-pointer" id="drop-zone">
                     <svg class="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                     <p class="text-sm text-gray-600 mb-2">CSVファイルをここにドラッグ&ドロップ</p>
-                    <p class="text-xs text-gray-400 mb-4">アップロードする書類：損益計算書推移表、キャッシュフローレポート</p>
+                    <p class="text-xs text-gray-400 mb-4">対象：損益計算書推移表、キャッシュフローレポート</p>
                     <label for="csv-files" class="bg-white text-primary font-semibold py-2 px-6 border border-primary rounded shadow-sm hover:bg-blue-50 cursor-pointer">
                         ファイルを選択
                         <input type="file" id="csv-files" multiple accept=".csv" class="hidden">
